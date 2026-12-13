@@ -573,11 +573,7 @@ function fire(m, s, msg) {
 }
 
 
-/* ---------------- SHOWDOWN (pace 3, v0.21): the end of a 2-captain battle, in real time ----------------
-   When both captains are down to their last vessel, the map is wiped clean (misses, hits, scan marks and decoys; icebergs
-   stay; wrecks stay in the record but the client hides them and a tap there splashes like water) and turns end: both captains tap the enemy's waters as fast as they can (SNAP, one shot a tap).
-   A miss splashes and leaves no mark; a hit sticks. Sink their last vessel to win. It only runs while both captains are
-   online (an AI always is), so nobody wins an async friend game while the other is away. CPU captains tap at their pace. */
+/* SHOWDOWN: real-time endgame; see docs/implementation-notes.md. */
 const SNAP_GAP = 160, SD_AI_MS = { easy: 2400, normal: 1700, hard: 1150 };   // a person can tap 3-5 times a second; the CPU is slower but never forgets
 const lastVessel = seat => seat.ships.filter(sh => !isSunk(seat, sh)).length === 1;
 function maybeShowdown(m) {
@@ -632,14 +628,7 @@ function showdownAi(m) {
   if (m.phase === 'playing') setTimeout(() => showdownAi(m), wait * (.7 + Math.random() * .6)); else sdLoops.delete(m.id);
 }
 
-/* ---------------- 3-player quick battles (v0.20, m.players === 3) ----------------
-   Three quick maps (9×9, 3×3 sectors each), one per captain. Sector letters are per map so a shot reads unambiguously:
-   map 1 a–i, map 2 z–r, map 3 1–9, then the square inside the sector as in every other mode ("c5", "w2", "73").
-   Everyone fires at once: each round, every captain still afloat sends one volley (TRIO_SALVO shots, split freely across
-   both opponents); when the last human volley is in, the CPU captains aim and every shot lands together. A captain whose
-   whole fleet is sunk is out; the last fleet afloat wins (two sunk in the same round: the one still afloat wins; all of
-   them: a draw). Seats can be: the host, an invite holder (join link), a CPU, or a second captain on the host's device
-   ("local": same browser, its own seat key). Classic rules only: no specials, so every round is a clean salvo. */
+/* 3-player quick battles; see docs/implementation-notes.md. */
 const TRIO_LABELS = ['abcdefghi', 'zyxwvutsr', '123456789'];
 const TRIO_SALVO = 5;                                         // 2-player quick is 3: more shots, shorter games
 const TRIO_AI = { easy: '🐧 Easy AI', normal: '🦭 Walrus AI', hard: '🐋 Whale AI' };
@@ -817,10 +806,7 @@ function aiTurn(m, s) {
   if (cells.length) fire(m, s, { type: 'FIRE', cells });
 }
 
-/* ---------------- attract mode (v0.20): CPU vs CPU behind the home screen ----------------
-   A browser left idle on the home screen asks for a demo battle. It lives only on that socket: never saved, listed,
-   counted against MAX_ACTIVE or scored. The client paces it (DEMO_STEP after each turn has played out) and drops it
-   (DEMO_STOP) on the first touch. */
+/* Attract mode: socket-only CPU demo; see docs/implementation-notes.md. */
 const DEMO_GAP = 600, DEMO_TURNS = 120;
 let demoCount = 0;
 function demoView(ws) { const v = view(ws.demo, 0); v.demo = true; v.names = ws.demo.seats.map(x => x.name); return v; }
@@ -842,10 +828,7 @@ function demoStep(ws) {
 }
 function demoStop(ws) { if (ws.demo) { ws.demo = null; demoCount--; } }
 
-/* ---------------- replays (v0.21): a finished battle plays back from its move log ----------------
-   Anyone holding the match link can watch it while the match is kept (7 days after it ends). Only finished battles:
-   a replay shows both fleets, which must never leak while a game is still being played. A seat key picks that
-   captain's side; otherwise it's shown from the first captain's side. */
+/* Replays expose fleets only after a battle finishes; see docs/implementation-notes.md. */
 function replay(ws, msg) {
   const m = matches.get(String(msg.session || ''));
   if (!m || m.phase !== 'finished' || m.reason === 'closed' || !m.attacks.length) return send(ws, { type: 'REPLAY', error: 'That battle can’t be replayed: only finished battles, for a week after they end.' });
@@ -948,11 +931,7 @@ const TYPES = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpe
 function json(res, code, obj, headers = {}) { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers }); res.end(JSON.stringify(obj)); }
 // BUILD is stamped into web/BUILD at deploy; asset URLs carry ?v=BUILD so caches (browser + Cloudflare) can never mix versions
 const BUILD = (() => { try { return fs.readFileSync(path.join(WEB, 'BUILD'), 'utf8').trim(); } catch { return 'dev'; } })();
-/* ---------------- link previews (Open Graph): dynamic cards per match ----------------
-   ?j=<short id> (invite / your game) and ?r=<short id> (brag a result) unfurl with a 1200×630 JPEG drawn from the
-   match: lobby → "X challenges you", in progress → A vs B with vessels afloat, finished → winner + stats.
-   Crawlers don't run JS, so the server swaps the <!--og--> block in index.html. Only what a player would see is
-   exposed (captain names, board, mode, turn, sunk counts, hit stats) — never credentials or ship positions. */
+/* Link previews exclude credentials and ship positions; see docs/implementation-notes.md. */
 const og = require('./og.js');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const RULE_LABEL = { classic: 'Classic', warfare: 'Warfare', chaos: 'Chaos' };

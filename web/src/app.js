@@ -1249,10 +1249,7 @@ async function playDone() {
   render(); if (sdIntro && !queue.length) showdownIntro(); playNext();
 }
 
-/* ---------------- 3 captains: a round, all at once (0.21.4) ----------------
-   Every captain's volley is in the air together: the camera frames all the boards still afloat, each captain's packets
-   leave their own board a beat apart and land where they were aimed. Marks appear as they land (one repaint per frame at
-   most), sounds are throttled, and the log gets one line per captain instead of one per shot. */
+/* 3-captain round animation; see docs/implementation-notes.md. */
 const sfxLast = {};
 function sfx(name, quiet) { const t = performance.now(); if (t - (sfxLast[name] || 0) < 110) return; sfxLast[name] = t; audio.sound(name, quiet); }
 function syncOut() { const out = new Set(rivals().filter(i => state.captains[i]?.out != null)); if ([...out].join() === [...shownOut].join()) return false; shownOut = out; return true; }
@@ -1662,9 +1659,7 @@ async function setSound(on, persist) { soundOn = on; if (persist) { try { localS
 const unlock = e => { if (e.target.closest?.('#sound-toggle')) return; if (soundOn && !audio.isEnabled()) setSound(true); };
 addEventListener('pointerdown', unlock, {capture: true}); addEventListener('keydown', unlock, {capture: true});
 
-/* ---------------- showdown (pace 3, v0.21): both down to one vessel - the map is wiped and it's a race ----------------
-   Every tap on their waters is one shot, sent at once (no queue, no TRANSMIT). A miss splashes and vanishes; a hit sticks
-   and the view closes in on it. Sink their last vessel first. */
+/* Showdown client; see docs/implementation-notes.md. */
 let sdIntro = false, lastSnap = 0;
 function showdownIntro() {
   sdIntro = false; hidden.home.clear(); hidden.target.clear(); targets.clear(); volley.clear(); armed = null; sel = -1;
@@ -1697,10 +1692,7 @@ async function snapLanded(a) {
   if (mine && !a.sunk && view === 'target' && !duel) { setZoom(Math.max(zoom.z, 1.8), 0, 0, true); await sleep(400); ensureVisible([a.cell]); }   // the view sticks to the spot you hit
 }
 
-/* ---------------- attract mode: a CPU battle plays behind the home screen when nobody's touched it ----------------
-   After IDLE_MS on the home screen (no dialog open, tab visible, connected), the server plays a CPU-vs-CPU quick
-   battle for this tab only (never saved or scored). The first touch or key drops it and brings the menu back; it also
-   leaves by itself when the battle ends or after DEMO_MAX_MS. */
+/* Attract mode client; see docs/implementation-notes.md. */
 const IDLE_MS = (Number(new URLSearchParams(location.search).get('idle')) || 60) * 1000, DEMO_MAX_MS = 4 * 60000;
 const demo = {on: false, since: 0, ended: 0, swallow: 0, stepAsked: 0};
 let lastInput = Date.now();
@@ -1736,9 +1728,7 @@ setInterval(() => {
   if (!state && connected && !pending && !document.hidden && !document.querySelector('dialog[open]') && $('#result-overlay').hidden && t - lastInput > IDLE_MS) startDemo();
 }, 500);
 
-/* ---------------- replays (v0.21): a finished battle plays back from its move log ----------------
-   The server sends the finished match once (both fleets + every move); each frame is rebuilt here from the first k
-   moves and fed through onState, so playback uses exactly the animations the battle had live. ?r=<id> links open it. */
+/* Replay client; see docs/implementation-notes.md. */
 const rp = {on: false, full: null, k: 0, paused: false, fast: false, seek: null, back: null, wasFast: false, t: 0};
 function startReplay(id) { if (!/^[a-f0-9]{32}$/.test(id || '')) return; $('#result-overlay').hidden = true; raw({type: 'REPLAY', session: id, credential: seatKeys[id] || ''}); }
 function beginReplay(F) {
