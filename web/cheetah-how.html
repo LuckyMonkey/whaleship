@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#061521">
+  <title>How to play Cheetah WHALESHIP</title>
+  <link rel="stylesheet" href="./cheetah.css">
+  <style>main{max-width:760px;padding:42px 18px 60px}.topbar{position:relative}h1{font-size:clamp(2.4rem,7vw,4rem);margin:8px 0 14px}h2{margin-top:34px;color:#91e6f7}p,li{color:#bad0d9;line-height:1.65}a{color:#83dcf4}.box{padding:16px 18px;border:1px solid #2a6075;border-radius:14px;background:#071d2bd9}</style>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="./">🐋 WHALESHIP</a><div class="top-actions"><a class="text-link" href="./legacy.html">Old async games</a></div></header>
+  <main>
+    <p class="eyebrow">CHEETAH · DEDICATED SERVER · 10 × 10</p>
+    <h1>How to play</h1>
+    <p>WHALESHIP’s new mode is a two captain classic battleship match. Each fleet has ships of lengths 5, 4, 3, 3 and 2. The server checks one shot at a time; sink all 17 squares to win.</p>
+    <h2>Start a room</h2>
+    <ol>
+      <li>Choose <b>Create a match</b>. The dedicated Cheetah server opens a new room and gives your browser its room code.</li>
+      <li>Choose <b>Copy invite</b> and send the link to one other captain. They open it and join the same room.</li>
+      <li>Each captain chooses <b>Seal my fleet</b>. The layout is generated in the browser and sent privately to the dedicated server. The other player never receives the ship cells.</li>
+      <li>When both fleets are sealed, the first captain fires. Select a square on the enemy board, then choose Fire. Turns alternate after each shot.</li>
+    </ol>
+    <h2>What Cheetah does</h2>
+    <p>The match rules run in Cheetah’s deterministic simulation. Your aim selection is predicted locally and Cheetah rolls it back if the server confirms a different input. Fleet submissions and shots that depend on hidden fleet state use server only commands; the hit or miss result is shown after the authoritative server accepts it.</p>
+    <p class="box">The current Cheetah mode is classic two player battleship. Solo AI, three captain play, special attacks, replays and the async saved game list remain in the <a href="./legacy.html">legacy client</a> while their rules are ported.</p>
+    <h2>Rooms and restarts</h2>
+    <p>The Cheetah server owns active rooms. Its match state is in memory, so restarting or replacing that server ends active Cheetah matches. Saved asynchronous games remain in the existing data volume and can be opened from <a href="./legacy.html">Old games</a>.</p>
+    <p><a href="./">Back to the harbor</a></p>
+  </main>
+</body>
+</html>

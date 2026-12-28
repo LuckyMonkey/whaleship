@@ -3,3 +3,7 @@ node_modules/
 .deploy/
 data/
 .env
+web/dist/
+web/src/game/
+server-build/
+cheetah-server

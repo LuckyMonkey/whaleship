@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.22.0 — 2026-12-28
+
+**Cheetah rollback engine, dedicated match server.** The default route now starts the Cheetah two captain 10×10 mode. Fleet state is submitted through server only commands and hidden per player. The legacy async client, match storage and old invite links remain at `/whaleship/legacy.html`.
+
+- Adds a Vite and TypeScript build for the browser simulation and Linux headless server from one source revision.
+- Adds deterministic Cheetah game state, one shot per turn, randomized fleet placement and private fleet visibility.
+- Keeps the old multi mode, async game list, API and JSON persistence available for existing games.
+- Documents that Cheetah matches end when the in memory dedicated server restarts.
+- The first port does not yet include solo AI, three captain matches, sector boards, specials or replay.
+
 ## 0.21.4 — 2026-11-08
 
 **3-captain battles, reworked on screen.** Client plus link previews; no rule change, games in progress are untouched.

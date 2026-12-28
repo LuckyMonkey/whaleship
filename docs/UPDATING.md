@@ -1,51 +1,37 @@
-# Updating WHALESHIP without losing games
+# Updating WHALESHIP and its match state
 
-Games have no time limit, so there are almost always matches in progress when a new version ships.
-An update must never lose one, corrupt one, or change its rules halfway through.
+WHALESHIP has two separate match lifecycles. Keep the browser simulation and dedicated server built from the same Cheetah sources.
 
-## How state carries across an update
+## Cheetah matches
 
-- **Matches live on disk, not in the container.** Each match is `DATA_DIR/matches/<id>.json`, written atomically
-  (`.tmp` + rename). Mount `DATA_DIR` as a volume; rebuilding or replacing the container doesn't touch it.
-- **Clean shutdown.** On `SIGTERM` the server flushes every pending save before exiting.
-- **Clients reconnect themselves.** Each browser keeps its seat credential; after the swap it reconnects, notices
-  the new build, reloads once and resumes the same seat.
-- **Schema versions + migrations** (`server.js`: `SCHEMA`, `MIGRATIONS`, `migrate()`). Every match records `v`.
-  On load, older files are upgraded one step at a time in memory and written back on their next save.
-  A file from a *newer* schema (you rolled back) is skipped and left byte-for-byte untouched; it loads again once
-  the newer server is back.
-- **Rules are pinned per match.** Rule changes are gated on a field stamped at creation (e.g. `m.pace` for the
-  0.18 endgame salvo), so games started before the update finish under the rules they started with.
-- **Validation.** Every loaded match is checked (seat boards match the board size, ship cells are in range).
-  A match that fails is logged and left on disk, never deleted or rewritten.
+New matches use the headless `cheetah` service. Its authoritative match state is in server memory. A Cheetah service restart, replacement or host failure ends active Cheetah rooms; this version does not snapshot or migrate rollback state.
 
-## Adding a rule or schema change
+The page and native server must use the same simulation and settings. The Dockerfile builds both from the same checkout:
 
-1. Bump `SCHEMA`. Add `MIGRATIONS[oldVersion] = m => { ... }` that fills in the new field for old matches,
-   choosing the value that keeps their *old* behaviour.
-2. Stamp the new value on new matches in `CREATE_MATCH`, and gate the new behaviour on it.
-3. Extend the `state transfer` test in `test/rules.test.mjs`.
+1. `vite build` compiles the browser client and Cheetah simulation.
+2. `purr-server build --linux --release` compiles the headless server from that Vite configuration.
+3. Compose runs the HTTP/API container and the dedicated TCP/UDP Cheetah service from the same image.
 
-## Deploying (fridge)
+Set `CHEETAH_SERVER_ROOM` to the public server address clients can reach. Forward both TCP and UDP for `WHALESHIP_CHEETAH_PORT` (7777 by default). The first captain creates a room through `/0`; their invite carries the resulting room code for the second captain.
 
-`tools/deploy-fridge.sh` (on fridge: `~/fridge-recovery/scripts/whaleship2-deploy.sh`):
+## Saved async games
 
-1. snapshot the data directory to a private tarball
-2. build the new image; the old container keeps serving
-3. **dry run**: the new image runs `node server.js --check-data` against a read-only copy of the saved matches,
-   with no network. Any failure aborts here and leaves the live game untouched
-4. `docker compose up -d`: the old server flushes and exits, the new one loads the same files
-5. verify the new server is healthy and loaded at least as many matches as the dry run; otherwise it prints the
-   rollback commands
+The old WebSocket server and the mounted `DATA_DIR` stay in place. Existing JSON match files are not migrated into Cheetah and remain available through `/whaleship/legacy.html`. Old invitation and replay links containing `?j=` or `?r=` still load the legacy page.
 
-Run the dry run on its own at any time:
+Before replacing the image, keep the existing `./data` mount. The legacy match data is still validated by `node server.js --check-data` and survives an API container rebuild. Cheetah rooms do not appear in that data directory.
+
+## Deploying
+
+Build and start both services together:
 
 ```sh
-DATA_DIR=$(mktemp -d) node server.js --check-data /path/to/copy/of/matches
+docker compose up -d --build
 ```
+
+The API health check only proves the HTTP and legacy WebSocket service is running. Check the `cheetah` container logs separately for its listening room/address, then make sure `CHEETAH_SERVER_ROOM` names the public address. A reverse proxy that only forwards HTTP does not expose the Cheetah port.
+
+A build with changed simulation code must replace the browser and Cheetah server together. Do not serve one revision of the simulation with a server binary built from another.
 
 ## Rollback
 
-Older servers ignore fields they don't know, so pointing the container back at the previous image is safe and
-keeps every move made since. Restore the data snapshot only if saves were actually damaged; that loses the moves
-made after the snapshot.
+The legacy client and stored games remain accessible at `/whaleship/legacy.html`. Rolling back the image restores the old default route. It does not restore a Cheetah room that ended when its dedicated server stopped.
