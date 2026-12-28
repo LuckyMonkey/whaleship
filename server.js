@@ -17,6 +17,7 @@ const AUTH_BRIDGE = process.env.AUTH_BRIDGE || '';
 const AUTH_SECRET = process.env.AUTH_SECRET || '';
 const AUTH_COOKIE = process.env.AUTH_COOKIE || 'session';   // cookie forwarded to the optional identity bridge
 const INVITE_BASE = process.env.INVITE_BASE || '';
+const CHEETAH_SERVER_ROOM = process.env.CHEETAH_SERVER_ROOM || '';
 const LOGIN_URL = process.env.LOGIN_URL || '';               // e.g. https://example.com/login/?next= — shows a Sign in button           // e.g. https://example.com/whaleship — defaults to the page's own URL
 const ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
 const MAX_ACTIVE = Number(process.env.MAX_ACTIVE || 400);
@@ -990,16 +991,19 @@ function cardText(info) {
   if (info.kind === 'result') return [`🏆 ${info.winner} won a WHALESHIP battle!`, `Sank ${info.loser}'s entire stack in ${info.turn} turns (${info.shots ? Math.round(100 * info.hits / info.shots) : 0}% accuracy). Think you can do better? Play free.`];
   return ['WHALESHIP — Sink their stack.', 'Battleship where the ships are infrastructure. Play free — solo or with a friend, no account, no install.'];
 }
-let indexHtml = null;
+let indexHtml = null, legacyIndexHtml = null;
 function previewPage(req, url) {
-  indexHtml ??= fs.readFileSync(path.join(WEB, 'index.html'), 'utf8').replaceAll('__BUILD__', BUILD);
+  const legacy = url.searchParams.has('j') || url.searchParams.has('r');
+  if (legacy) legacyIndexHtml ??= fs.readFileSync(path.join(WEB, 'legacy.html'), 'utf8').replaceAll('__BUILD__', BUILD);
+  else indexHtml ??= fs.readFileSync(path.join(WEB, 'index.html'), 'utf8').replaceAll('__BUILD__', BUILD);
+  const template = legacy ? legacyIndexHtml : indexHtml;
   const origin = ORIGINS[0] || `https://${req.headers.host}`, j = url.searchParams.get('j') || '', r = url.searchParams.get('r') || '', key = j || r;
   const m = matchFromShort(key), info = cardInfo(m, !!r), [title, desc] = cardText(info);
   const ver = m ? `${m.phase}.${m.turn_number || 0}.${m.seats.filter(Boolean).length}` : 'x';
   const img = `${origin}${BASE}/og/${m ? key : 'default'}.jpg?s=${ver}${BUILD !== 'dev' ? '.' + BUILD : ''}`;
   const pageUrl = `${origin}${BASE}/${m ? (r ? '?r=' : '?j=') + key : ''}`;
   const tags = `<meta property="og:type" content="website"><meta property="og:site_name" content="WHALESHIP"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(pageUrl)}"><meta property="og:image" content="${esc(img)}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(title)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(img)}">`;
-  return indexHtml.replace(/<!--og-->[\s\S]*?<!--\/og-->/, `<!--og-->${tags}<!--/og-->`);
+  return template.replace(/<!--og-->[\s\S]*?<!--\/og-->/, `<!--og-->${tags}<!--/og-->`);
 }
 async function previewImage(res, key) {
   const m = key === 'default' ? null : matchFromShort(key), info = cardInfo(m, true);
@@ -1023,6 +1027,7 @@ const server = http.createServer(async (req, res) => {
     if (!url.pathname.startsWith(BASE)) { res.writeHead(404); return res.end(); }
     const p = url.pathname.slice(BASE.length) || '/';
     if (p === '') { res.writeHead(301, { Location: BASE + '/' + url.search }); return res.end(); }
+    if (p === '/api/cheetah-config') return json(res, 200, { room: CHEETAH_SERVER_ROOM });
     if (p === '/api/profile') { const id = await identify(req); return json(res, 200, { name: id.name, authenticated: id.authed, identity: id.pub, inviteBase: INVITE_BASE, loginUrl: id.authed ? '' : LOGIN_URL, pushKey: vapid.publicKey }, id.setCookie ? { 'Set-Cookie': id.setCookie } : {}); }
     if (p === '/api/metrics') { const active = [...matches.values()].filter(m => m.phase !== 'finished').length; return json(res, 200, { status: 'operational', infrastructure: { active_workers: active, max_workers: MAX_ACTIVE, backend: 'whaleship2', restarts: 0 } }); }
     if (p === '/api/leaderboard') return json(res, 200, leaderboard(['multiplayer', 'easy', 'normal', 'hard'].includes(url.searchParams.get('mode')) ? url.searchParams.get('mode') : 'multiplayer', url.searchParams.get('period')));

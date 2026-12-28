@@ -1,2 +1,8 @@
 node_modules
 *.log
+data
+.git
+web/dist
+server-build
+cheetah-server
+.env
