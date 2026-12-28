@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { noPlayer, Session, Simulation as CoreSimulation } from "@purrnet/cheetah";
 import { Simulation as ThreeSimulation } from "@purrnet/three";
 import { game } from "../game/game.js";
-import { FINISHED, Fleet, Game, LOBBY, PLAYING } from "./game.js";
+import { Aim, FINISHED, Fleet, Game, LOBBY, PLAYING } from "./game.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const enemyBoard = $("enemy-board");
@@ -20,6 +20,7 @@ const enemyCells: HTMLButtonElement[] = [];
 const ownCells: HTMLButtonElement[] = [];
 let currentGame: Game | undefined;
 let seat = -1;
+let selectedCell = -1;
 let simulation: any;
 let renderer: THREE.WebGLRenderer | undefined;
 let scene: THREE.Scene | undefined;
@@ -38,7 +39,10 @@ function makeBoard(host: HTMLElement, list: HTMLButtonElement[], enemy: boolean)
     button.setAttribute("aria-label", (enemy ? "Enemy cell " : "Your cell ") + (cell + 1));
     if (enemy) button.addEventListener("click", () => {
       const state = currentGame;
-      if (state && state.phase === PLAYING && seat === state.turn) state.fire(cell);
+      if (state && state.phase === PLAYING && seat === state.turn) {
+        const aim = simulation.entities(Aim).find((candidate: Aim & { isOwner: boolean }) => candidate.isOwner) as Aim | undefined;
+        aim?.select(cell);
+      }
     });
     host.append(button);
     list.push(button);
@@ -78,6 +82,7 @@ function renderBoard(buttons: HTMLButtonElement[], shots: number[], ships: numbe
     const button = buttons[cell];
     button.className = "cell";
     button.textContent = "";
+    if (!incoming && cell === selectedCell) { button.classList.add("selected"); button.textContent = "◎"; }
     if (incoming && shipCells.has(cell) && value === 0) {
       button.classList.add("ship");
       button.textContent = "▰";
@@ -101,6 +106,8 @@ function updateGame() {
     roundTitle.textContent = "Waiting for the match to start";
     turnPill.textContent = "not in a room";
     readyButton.disabled = true;
+    ($("fire-shot") as HTMLButtonElement).disabled = true;
+    selectedCell = -1;
     renderBoard(enemyCells, [], [], false);
     renderBoard(ownCells, [], [], true);
     return;
@@ -111,6 +118,8 @@ function updateGame() {
   const ownFleet = simulation.entities(Fleet).find((fleet: Fleet & { isOwner: boolean }) => fleet.isOwner) as Fleet | undefined;
   const privateShips = ownFleet?.cells || [];
   const sent = ownFleet?.ready || false;
+  const ownAim = simulation.entities(Aim).find((candidate: Aim & { isOwner: boolean }) => candidate.isOwner) as Aim | undefined;
+  selectedCell = ownAim?.cell ?? -1;
   const myReady = seat === 0 ? state.ready0 : seat === 1 ? state.ready1 : false;
   const myShots = seat === 0 ? state.shots0 : state.shots1;
   const theirShots = seat === 0 ? state.shots1 : state.shots0;
@@ -119,6 +128,8 @@ function updateGame() {
   connection.textContent = simulation.status.state === "connected" ? "● connected" : simulation.status.state;
   shareButton.disabled = !room;
   readyButton.disabled = seat < 0 || sent || state.phase !== LOBBY;
+  const fireButton = $("fire-shot") as HTMLButtonElement;
+  fireButton.disabled = state.phase !== PLAYING || seat !== state.turn || selectedCell < 0;
   renderBoard(enemyCells, myShots || [], [], false);
   renderBoard(ownCells, theirShots || [], privateShips, true);
 
@@ -274,6 +285,12 @@ async function copyInvite() {
 }
 
 $("new-match").addEventListener("click", () => { void createMatch(); });
+$("fire-shot").addEventListener("click", () => {
+  if (!currentGame || selectedCell < 0) return;
+  currentGame.fire(selectedCell);
+  const aim = simulation.entities(Aim).find((candidate: Aim & { isOwner: boolean }) => candidate.isOwner) as Aim | undefined;
+  aim?.clear();
+});
 $("join-match").addEventListener("click", () => { void joinRoom(joinInput.value); });
 joinInput.addEventListener("keydown", event => { if (event.key === "Enter") void joinRoom(joinInput.value); });
 shareButton.addEventListener("click", () => { void copyInvite(); });

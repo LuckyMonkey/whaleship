@@ -9,7 +9,7 @@ Battleship where the ships are infrastructure. New matches use PurrNet Cheetah f
 - Two captains on a 10×10 board, alternating one shot at a time.
 - Each fleet has ships of lengths 5, 4, 3, 3 and 2.
 - Each browser generates its own fleet layout. The layout is submitted with a server only command and hidden per player with Cheetah visibility rules.
-- The dedicated Cheetah server is authoritative. Public shot results are shared; private fleet cells are not.
+- The dedicated Cheetah server is authoritative. Cheetah predicts the player’s private aim selection and handles rollback; shots use server only commands so the hit check cannot expose the rival’s hidden fleet. Public shot results are shared; private fleet cells are not.
 - Active Cheetah matches live in server memory. Restarting the Cheetah service ends those rooms.
 
 This is the first engine port. Solo AI, three captain games, the large and sector boards, special attacks, replay mode, push notices and the asynchronous games UI remain available in the legacy client while their rules are ported.

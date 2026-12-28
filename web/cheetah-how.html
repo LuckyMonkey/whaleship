@@ -19,10 +19,10 @@
       <li>Choose <b>Create a match</b>. The dedicated Cheetah server opens a new room and gives your browser its room code.</li>
       <li>Choose <b>Copy invite</b> and send the link to one other captain. They open it and join the same room.</li>
       <li>Each captain chooses <b>Seal my fleet</b>. The layout is generated in the browser and sent privately to the dedicated server. The other player never receives the ship cells.</li>
-      <li>When both fleets are sealed, the first captain fires. Tap a square on the enemy board; turns alternate after each shot.</li>
+      <li>When both fleets are sealed, the first captain fires. Select a square on the enemy board, then choose Fire. Turns alternate after each shot.</li>
     </ol>
     <h2>What Cheetah does</h2>
-    <p>The match rules run in Cheetah’s deterministic simulation. Local inputs can be predicted and corrected by rollback when the server’s confirmed input differs. Fleet submissions and shots that depend on hidden fleet state use server only commands; the hit or miss result is shown after the authoritative server accepts it.</p>
+    <p>The match rules run in Cheetah’s deterministic simulation. Your aim selection is predicted locally and Cheetah rolls it back if the server confirms a different input. Fleet submissions and shots that depend on hidden fleet state use server only commands; the hit or miss result is shown after the authoritative server accepts it.</p>
     <p class="box">The current Cheetah mode is classic two player battleship. Solo AI, three captain play, special attacks, replays and the async saved game list remain in the <a href="./legacy.html">legacy client</a> while their rules are ported.</p>
     <h2>Rooms and restarts</h2>
     <p>The Cheetah server owns active rooms. Its match state is in memory, so restarting or replacing that server ends active Cheetah matches. Saved asynchronous games remain in the existing data volume and can be opened from <a href="./legacy.html">Old games</a>.</p>

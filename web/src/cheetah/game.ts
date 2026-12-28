@@ -9,6 +9,11 @@ export const FINISHED: i32 = 2;
 const BOARD_CELLS: i32 = 100;
 const FLEET_LENGTHS: i32[] = [5, 4, 3, 3, 2];
 
+function contains(cells: i32[], target: i32): boolean {
+  for (let index = 0; index < cells.length; index++) if (cells[index] === target) return true;
+  return false;
+}
+
 function legalFleet(cells: i32[]): boolean {
   if (cells.length !== 17) return false;
   const used: i32[] = [];
@@ -26,12 +31,29 @@ function legalFleet(cells: i32[]): boolean {
     const step = horizontal ? 1 : 10;
     for (let part = 0; part < length; part++) {
       const cell = cells[offset + part];
-      if (cell !== first + part * step || cell < 0 || cell >= BOARD_CELLS || used.includes(cell)) return false;
+      if (cell !== first + part * step || cell < 0 || cell >= BOARD_CELLS || contains(used, cell)) return false;
       used.push(cell);
     }
     offset += length;
   }
   return true;
+}
+
+export class Aim extends Simulated {
+  cell: i32 = -1;
+
+  @on(Events.Spawned)
+  hideAimFromRival() {
+    Visibility.setComponent(this, Aim, Audience.only(this.owner));
+  }
+
+  @command @withOwnership
+  select(cell: i32) {
+    if (cell >= 0 && cell < BOARD_CELLS) this.cell = cell;
+  }
+
+  @command @withOwnership
+  clear() { this.cell = -1; }
 }
 
 export class Fleet extends Simulated {
@@ -91,11 +113,13 @@ export class Game extends Simulated {
     if (!game || game.player0 === event.player || game.player1 === event.player) return;
     if (game.player0 === noPlayer) {
       game.player0 = event.player;
+      Aim.spawn({ owner: event.player });
       Fleet.spawn({ owner: event.player });
       return;
     }
     if (game.player1 === noPlayer) {
       game.player1 = event.player;
+      Aim.spawn({ owner: event.player });
       Fleet.spawn({ owner: event.player });
     }
   }
@@ -111,9 +135,9 @@ export class Game extends Simulated {
     let targetFleet: Fleet | undefined;
     for (const fleet of Fleet.findAll()) if (fleet.owner === target) targetFleet = fleet;
     if (!targetFleet || !targetFleet.ready) return;
-    const hit = targetFleet.cells.includes(cell);
+    const hit = contains(targetFleet.cells, cell);
     shots[cell] = hit ? 2 : 1;
-    if (hit && !targetFleet.hits.includes(cell)) targetFleet.hits.push(cell);
+    if (hit && !contains(targetFleet.hits, cell)) targetFleet.hits.push(cell);
     if (targetFleet.hits.length >= targetFleet.cells.length) {
       this.winner = seat;
       this.phase = FINISHED;
