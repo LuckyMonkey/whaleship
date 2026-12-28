@@ -2,7 +2,8 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json ./
 RUN npm install --no-audit --no-fund
-COPY vite.config.ts ./
+COPY vite.config.ts tsconfig.json ./
+COPY web/tsconfig.json ./web/tsconfig.json
 COPY web ./web
 RUN npm run build \
   && node -e "require('node:fs').writeFileSync('web/dist/BUILD', require('./package.json').version)" \

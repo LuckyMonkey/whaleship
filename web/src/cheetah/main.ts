@@ -261,7 +261,8 @@ async function connect() {
 async function createMatch() {
   if (!serverRoom) { setMessage("The Cheetah harbor has no public server address configured."); return; }
   setMessage("Opening a new dedicated room…");
-  const result = await Session.join(serverRoom.replace(/\\/+$/, "") + "/0");
+  const baseRoom = serverRoom.endsWith("/") ? serverRoom.slice(0, -1) : serverRoom;
+  const result = await Session.join(baseRoom + "/0");
   if (!result.ok) { setMessage(result.message || "The harbor refused the new room."); return; }
   room = result.room || simulation.status.room || "";
   setMessage(room ? "Room ready. Copy the invite and wait for your captain." : "Room opened. Waiting for the room code.");
